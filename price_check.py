@@ -15,7 +15,14 @@ def get_price():
         browser = p.chromium.launch()
         page = browser.new_page()
         page.goto(URL, wait_until="domcontentloaded", timeout=60000)
-        page.wait_for_selector("select[data-selector-options]", timeout=30000)
+        try:
+            page.wait_for_selector("select[data-selector-options]", state="attached", timeout=30000)
+        except Exception:
+            print("DEBUG url:", page.url)
+            print("DEBUG title:", page.title())
+            print("DEBUG body:", page.inner_text("body")[:1500])
+            browser.close()
+            raise
         page.select_option("select[data-selector-options]", value=SIZE_VALUE)
         page.wait_for_selector("span[data-selector-new-price]", timeout=30000)
         page.wait_for_timeout(2000)
