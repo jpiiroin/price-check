@@ -36,4 +36,36 @@ def get_price():
 def send(subject, body):
     addr = os.environ["GMAIL_ADDRESS"]
     pw = os.environ["GMAIL_APP_PASSWORD"]
-    msg =
+    msg = EmailMessage()
+    msg["From"] = addr
+    msg["To"] = addr
+    msg["Subject"] = subject
+    msg.set_content(body)
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
+        s.login(addr, pw)
+        s.send_message(msg)
+
+
+def main():
+    price = get_price()
+    print("Price read:", price)
+    if not price:
+        raise SystemExit("No price found")
+    old = STATE.read_text().strip() if STATE.exists() else None
+    if old is None:
+        STATE.write_text(price)
+        print("First run: baseline saved, no email.")
+        return
+    if price != old:
+        send(
+            "Hinta muuttui: Bombtrack Munroe SG",
+            f"Vanha hinta: {old} EUR\nUusi hinta: {price} EUR\n{URL}",
+        )
+        STATE.write_text(price)
+        print("Price changed, email sent.")
+    else:
+        print("No change.")
+
+
+if __name__ == "__main__":
+    main()
